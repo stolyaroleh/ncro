@@ -170,6 +170,9 @@ impl Prober {
       }
       health.consecutive_fails = 0;
       health.total_queries += 1;
+      if health.status != Status::Active {
+        tracing::info!(upstream = %url, "upstream recovered");
+      }
       health.status = Status::Active;
       health.last_probe = Some(Instant::now());
       (
@@ -193,7 +196,16 @@ impl Prober {
         return;
       };
       health.consecutive_fails += 1;
-      health.status = compute_status(health.consecutive_fails);
+      let status = compute_status(health.consecutive_fails);
+      if status != health.status {
+        tracing::warn!(
+          upstream = %url,
+          status = status.as_str(),
+          consecutive_fails = health.consecutive_fails,
+          "upstream health changed"
+        );
+      }
+      health.status = status;
       (
         health.url.clone(),
         health.ema_latency,
