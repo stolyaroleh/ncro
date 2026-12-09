@@ -57,6 +57,7 @@ db_path                  = "/var/lib/ncro/routes.db"
 latency_alpha            = 0.3
 max_entries              = 100000
 negative_ttl             = "10m"
+probe_interval           = "30s"
 slow_statement_threshold = "5s"
 ttl                      = "1h"
 

@@ -208,6 +208,7 @@ disk.
 | `ttl`                      | `"1h"`                      | Lifetime of a successful route. Must be positive.                                                   |
 | `negative_ttl`             | `"10m"`                     | How long a not-found result is remembered. Must be positive.                                        |
 | `latency_alpha`            | `0.3`                       | EMA smoothing factor for probe latency, strictly between 0 and 1. Higher values react more quickly. |
+| `probe_interval`           | `"30s"`                     | Interval between health probes of a healthy upstream. Failing upstreams back off. Must be positive. |
 | `slow_statement_threshold` | `"1s"`                      | SQLite statement duration at which ncro logs a slow-statement warning.                              |
 
 <!--markdownlint-enable MD013-->

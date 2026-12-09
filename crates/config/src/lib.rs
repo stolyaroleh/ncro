@@ -1094,6 +1094,7 @@ pub struct CacheConfig {
   pub ttl:                      HumanDuration,
   pub negative_ttl:             HumanDuration,
   pub latency_alpha:            f64,
+  pub probe_interval:           HumanDuration,
   pub slow_statement_threshold: HumanDuration,
   pub mass_query:               MassQueryConfig,
   pub nar_hedging:              NarHedgingConfig,
@@ -1107,6 +1108,7 @@ impl Default for CacheConfig {
       ttl:                      HumanDuration(Duration::from_hours(1)),
       negative_ttl:             HumanDuration(Duration::from_mins(10)),
       latency_alpha:            0.3,
+      probe_interval:           HumanDuration(Duration::from_secs(30)),
       slow_statement_threshold: HumanDuration(Duration::from_secs(1)),
       mass_query:               MassQueryConfig::default(),
       nar_hedging:              NarHedgingConfig::default(),
@@ -1441,6 +1443,11 @@ impl Config {
         "cache.latency_alpha must be between 0 and 1 exclusive, got {}",
         self.cache.latency_alpha
       )));
+    }
+    if self.cache.probe_interval.0.is_zero() {
+      return Err(ConfigError::Validation(
+        "cache.probe_interval must be positive".to_string(),
+      ));
     }
     if self.cache.ttl.0.is_zero() {
       return Err(ConfigError::Validation(

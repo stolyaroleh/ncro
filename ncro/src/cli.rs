@@ -421,7 +421,7 @@ async fn serve(config: Option<&Path>) -> misstep::Result<()> {
   let probe_stop = stop_rx.clone();
   tokio::spawn(async move {
     probe_prober
-      .run_probe_loop(Duration::from_secs(30), probe_stop)
+      .run_probe_loop(cfg.cache.probe_interval.0, probe_stop)
       .await;
   });
 
