@@ -659,9 +659,11 @@ impl Router {
     candidates: &[String],
     hop: Hop,
   ) -> Result<ResolveResult, RouterError> {
+    let candidates = self.cooldown_filtered_candidates(candidates);
     if candidates.is_empty() {
       return Err(RouterError::NoCandidates(store_hash.to_string()));
     }
+
     let _race_permit = if hop == Hop::Client {
       let wait_start = Instant::now();
       let permit = Arc::clone(&self.inner.race_semaphore)
@@ -677,18 +679,11 @@ impl Router {
       None
     };
 
-    let filtered = self.cooldown_filtered_candidates(candidates);
-    let effective_candidates = if filtered.is_empty() {
-      candidates.to_vec()
-    } else {
-      filtered
-    };
-
     // Group candidates by priority. Lower number means higher priority, tried
     // first. Upstreams whose health entry is missing get i32::MAX so that they
     // fall into the lowest-priority group rather than being silently dropped.
     let mut groups: BTreeMap<i32, Vec<String>> = BTreeMap::new();
-    for url in &effective_candidates {
+    for url in &candidates {
       let priority = self
         .inner
         .prober
@@ -1996,6 +1991,21 @@ mod tests {
       "https://b.example.com".to_string(),
     ];
     assert_eq!(router.cooldown_filtered_candidates(&candidates), candidates);
+  }
+
+  #[tokio::test]
+  async fn resolve_skips_race_when_every_candidate_cooled() {
+    let router = make_router(Duration::from_mins(1)).await;
+    let candidates = vec![
+      "http://127.0.0.1:1".to_string(),
+      "http://127.0.0.1:2".to_string(),
+    ];
+    for url in &candidates {
+      router.mark_cooldown(url);
+    }
+    // Racing these refused ports would end in UpstreamUnavailable.
+    let result = router.resolve("abc123", &candidates, Hop::Client).await;
+    assert!(matches!(result, Err(RouterError::NoCandidates(_))));
   }
 
   #[tokio::test]
